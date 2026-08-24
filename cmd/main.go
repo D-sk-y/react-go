@@ -6,7 +6,9 @@ import (
 	"os"
 	"os/signal"
 	"react-go/pkg/api"
+	"react-go/pkg/auth"
 	"react-go/pkg/config"
+	"react-go/pkg/security"
 	"react-go/pkg/worker"
 	"syscall"
 	"time"
@@ -30,8 +32,20 @@ func main() {
 	peoples := worker.NewPeoples()
 	defer peoples.Deinitialize()
 
+	// 初始化加密器（用于 email 等敏感字段的对称加密与哈希）
+	encryptor, err := security.NewEncryptor(config.Secret)
+	if err != nil {
+		panic(err)
+	}
+
+	// 初始化 auth 服务（JWT 签发/校验 + refresh token 生成/哈希）
+	authService, err := auth.New(config.Secret, config.JWT.AccessTTL, config.JWT.RefreshTTL)
+	if err != nil {
+		panic(err)
+	}
+
 	// 初始化SQL管理器
-	sqlManager := worker.NewSQLManager(db.DB)
+	sqlManager := worker.NewSQLManager(db.DB, encryptor)
 	defer sqlManager.Close()
 
 	// 创建一个可取消的上下文
@@ -40,7 +54,7 @@ func main() {
 
 	//  添加对象
 	peoples.AddPeople("sqlManager", sqlManager)
-	peoples.AddPeople("gateway", api.NewGateway(ctx, sqlManager))
+	peoples.AddPeople("gateway", api.NewGateway(ctx, sqlManager, authService))
 
 	go initialize(ctx, peoples)
 

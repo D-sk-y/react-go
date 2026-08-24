@@ -16,6 +16,13 @@ type Config struct {
 		Password string `yaml:"password"`
 		Name     string `yaml:"name"`
 	}
+	// Secret 用于对称加密敏感字段（如 email）的密钥，必须 32 字节
+	Secret string `yaml:"secret"`
+	// JWT 签发与 refresh token 配置
+	JWT struct {
+		AccessTTL  string `yaml:"access_ttl"`  // 如 "15m"
+		RefreshTTL string `yaml:"refresh_ttl"` // 如 "168h"（7 天）
+	}
 }
 
 func NewConfig() *Config {

@@ -1,0 +1,55 @@
+/* 页面：整体限宽并居中 */
+.about-page {
+    max-width: 480px;
+     /* 水平居中 */
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.about-title {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+/* 卡片：一圈边框 + 圆角，把三行信息装在一起 */
+.about-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    /* 让行分隔线不超出圆角 */
+    overflow: hidden;
+}
+
+/* 每一行信息 */
+.info-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+     /* 行间分隔线 */
+    border-bottom: 1px solid #e5e7eb;
+     /* 水平居中 */
+    margin: 0 auto;
+}
+
+.info-item:last-child {
+     /* 最后一行去掉线，避免底部双线 */
+    border-bottom: none;
+}
+
+/* 标签：固定宽度、靠右 */
+.info-item-label {
+     /* 固定 80px，不压缩不伸长 */
+    flex: 0 0 80px;
+    color: #6b7280;
+    text-align: right;
+    margin-right: 16px;
+}
+
+/* 值：吃掉剩余全部空间，多长都放得下 */
+.info-item-value {
+    flex: 1;
+    color: #111827;
+    font-weight: bold;
+}
+.info-tip {
+    color: #64ce01;
+}

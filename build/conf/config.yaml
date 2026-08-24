@@ -5,3 +5,8 @@ sql:
   user: root
   password: 123456
   name: go
+# 用于加密 email 等敏感字段的密钥，必须 32 字节（生产环境应从环境变量读取）
+secret: "0123456789abcdef0123456789abcdef"
+jwt:
+  access_ttl: "15m"    # access token 有效期
+  refresh_ttl: "168h"  # refresh token 有效期（7 天）

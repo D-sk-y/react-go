@@ -24,3 +24,5 @@ TestResults.xml
 
 web/node_modules
 web/public
+
+build/

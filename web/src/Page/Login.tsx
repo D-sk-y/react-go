@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { saveTokens } from '../utils/auth'
 import '../css/Login.css'
 
 type Mode = 'login' | 'register' | 'reset'
@@ -24,7 +25,11 @@ const API = {
   reset: '/api/v1/users/password',
 }
 
-export default function Login() {
+interface LoginProps {
+  onLoginSuccess?: () => void
+}
+
+export default function Login({ onLoginSuccess }: LoginProps = {}) {
   const [mode, setMode] = useState<Mode>('login')
   const [form, setForm] = useState<FormState>(initialForm)
   const [loading, setLoading] = useState(false)
@@ -101,8 +106,13 @@ export default function Login() {
       }
 
       if (mode === 'login') {
+        // 保存 access/refresh token 到 localStorage
+        if (data?.access_token && data?.refresh_token) {
+          saveTokens(data.access_token, data.refresh_token)
+        }
         setSuccess('登录成功')
-        // TODO: 保存 token / 跳转主页
+        // 通知父组件切换页面
+        onLoginSuccess?.()
       } else if (mode === 'register') {
         setSuccess('注册成功，请登录')
         switchMode('login')

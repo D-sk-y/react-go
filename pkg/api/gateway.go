@@ -3,9 +3,12 @@ package api
 import (
 	"context"
 	"net/http"
+	"os"
+	"path/filepath"
 	"time"
 
 	v1 "react-go/pkg/api/v1"
+	"react-go/pkg/auth"
 	"react-go/pkg/worker"
 
 	"github.com/gin-gonic/gin"
@@ -17,10 +20,11 @@ type Gateway struct {
 	server     *http.Server
 	router     *gin.Engine
 	sqlManager *worker.SQLManager
+	auth       *auth.Service
 }
 
-func NewGateway(ctx context.Context, sqlManager *worker.SQLManager) *Gateway {
-	return &Gateway{ctx: ctx, sqlManager: sqlManager}
+func NewGateway(ctx context.Context, sqlManager *worker.SQLManager, auth *auth.Service) *Gateway {
+	return &Gateway{ctx: ctx, sqlManager: sqlManager, auth: auth}
 }
 
 func (g *Gateway) Initialize(ctx context.Context) error {
@@ -32,10 +36,16 @@ func (g *Gateway) Initialize(ctx context.Context) error {
 	// 错误恢复中间件：panic 时返回 500 而不是崩溃
 	g.router.Use(gin.Recovery())
 
-	// 注册 v1 路由组
+	// 注册 v1 路由组，传入 JWT 鉴权中间件
 	v1Group := g.router.Group("/api/v1")
-	handler := v1.NewHandler(g.sqlManager)
-	handler.RegisterRoutes(v1Group)
+	handler := v1.NewHandler(g.sqlManager, g.auth)
+	handler.RegisterRoutes(v1Group, v1.AuthMiddleware(g.auth))
+
+	// 静态文件服务：上传的图片通过 /uploads/* 访问
+	// 目录位于 exe 同级的 ../uploads/（exe 在 build/bin/，uploads 在 build/uploads/）
+	execPath, _ := os.Executable()
+	uploadsDir := filepath.Join(filepath.Dir(execPath), "..", "uploads")
+	g.router.Static("/uploads", uploadsDir)
 
 	// 启动 HTTP 服务（非阻塞）
 	g.server = &http.Server{
