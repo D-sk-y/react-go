@@ -21,10 +21,11 @@ type Gateway struct {
 	router     *gin.Engine
 	sqlManager *worker.SQLManager
 	auth       *auth.Service
+	system     *worker.SystemUsage
 }
 
-func NewGateway(ctx context.Context, sqlManager *worker.SQLManager, auth *auth.Service) *Gateway {
-	return &Gateway{ctx: ctx, sqlManager: sqlManager, auth: auth}
+func NewGateway(ctx context.Context, sqlManager *worker.SQLManager, auth *auth.Service, system *worker.SystemUsage) *Gateway {
+	return &Gateway{ctx: ctx, sqlManager: sqlManager, auth: auth, system: system}
 }
 
 func (g *Gateway) Initialize(ctx context.Context) error {
@@ -38,7 +39,7 @@ func (g *Gateway) Initialize(ctx context.Context) error {
 
 	// 注册 v1 路由组，传入 JWT 鉴权中间件
 	v1Group := g.router.Group("/api/v1")
-	handler := v1.NewHandler(g.sqlManager, g.auth)
+	handler := v1.NewHandler(g.sqlManager, g.auth, g.system)
 	handler.RegisterRoutes(v1Group, v1.AuthMiddleware(g.auth))
 
 	// 静态文件服务：上传的图片通过 /uploads/* 访问

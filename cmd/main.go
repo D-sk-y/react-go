@@ -10,6 +10,7 @@ import (
 	"react-go/pkg/config"
 	"react-go/pkg/security"
 	"react-go/pkg/worker"
+
 	"syscall"
 	"time"
 
@@ -27,6 +28,9 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+
+	// 初始化系统
+	sys := worker.NewSystemUsage()
 
 	// 初始化模块
 	peoples := worker.NewPeoples()
@@ -54,9 +58,9 @@ func main() {
 
 	//  添加对象
 	peoples.AddPeople("sqlManager", sqlManager)
-	peoples.AddPeople("gateway", api.NewGateway(ctx, sqlManager, authService))
+	peoples.AddPeople("gateway", api.NewGateway(ctx, sqlManager, authService, sys))
 
-	go initialize(ctx, peoples)
+	go initialize(ctx, peoples, sys)
 
 	// 等待退出信号
 	sigChan := make(chan os.Signal, 1)
@@ -66,7 +70,7 @@ func main() {
 	println("App is done")
 }
 
-func initialize(ctx context.Context, peoples *worker.Peoples) {
+func initialize(ctx context.Context, peoples *worker.Peoples, sys *worker.SystemUsage) {
 	// 初始化模块
 	peoples.Initialize(ctx)
 	// 每秒发布一次模块状态
@@ -81,6 +85,7 @@ func initialize(ctx context.Context, peoples *worker.Peoples) {
 		// 当定时器触发时，打印当前时间
 		case <-ticker.C:
 			// fmt.Println("App Status:", time.Now().Format("2006-01-02 15:04:05"))
+			sys.TickSystemUsage()
 		}
 	}
 }

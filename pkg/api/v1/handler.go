@@ -18,10 +18,11 @@ import (
 type Handler struct {
 	sqlManager *worker.SQLManager
 	auth       *auth.Service
+	system     *worker.SystemUsage
 }
 
-func NewHandler(sqlManager *worker.SQLManager, auth *auth.Service) *Handler {
-	return &Handler{sqlManager: sqlManager, auth: auth}
+func NewHandler(sqlManager *worker.SQLManager, auth *auth.Service, system *worker.SystemUsage) *Handler {
+	return &Handler{sqlManager: sqlManager, auth: auth, system: system}
 }
 
 // RegisterRoutes 在 gin 路由组上注册 v1 路由
@@ -39,19 +40,21 @@ func (h *Handler) RegisterRoutes(rg *gin.RouterGroup, authMiddleware gin.Handler
 	rg.POST("/sessions", h.login)
 	rg.POST("/sessions/refresh", h.refreshSession)
 	rg.PATCH("/users/password", h.resetPassword)
+	// 系统用量（公开，仅返回最近一次采样的快照）
+	rg.GET("/system/usage", h.systemUsage)
 
 	// 需要鉴权的路由
 	authed := rg.Group("/", authMiddleware)
 	authed.GET("/users/me", h.me)
 	authed.DELETE("/sessions", h.logout)
-	// 成员：公开浏览 + 当前用户的角色管理（CRUD + 详情介绍）
-	authed.GET("/members", h.listMembers)
+	// 成员：公开浏览接口（游客可见）放公开组，写操作需鉴权
+	rg.GET("/members", h.listMembers)
+	rg.GET("/members/:id", h.getMember)
+	rg.GET("/members/:id/detail", h.getMemberDetail)
 	authed.GET("/members/mine", h.listMyMembers)
-	authed.GET("/members/:id", h.getMember)
 	authed.POST("/members", h.createMember)
 	authed.PUT("/members/:id", h.updateMember)
 	authed.DELETE("/members/:id", h.deleteMember)
-	authed.GET("/members/:id/detail", h.getMemberDetail)
 	authed.PUT("/members/:id/detail", h.saveMemberDetail)
 	// 头像/图片上传
 	authed.POST("/upload", h.uploadImage)
@@ -288,6 +291,20 @@ func (h *Handler) resetPassword(c *gin.Context) {
 	_ = h.sqlManager.RevokeAllRefreshTokens(user.GetID())
 
 	c.JSON(http.StatusOK, gin.H{"message": "密码重置成功"})
+}
+
+// systemUsage 返回最近一次采样的系统用量快照
+// GET /api/v1/system/usage
+// 后端定时（5s）采集，此接口直接返回缓存值，不阻塞采样
+func (h *Handler) systemUsage(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{
+		"message": "ok",
+		"data": gin.H{
+			"cpuUsage":    h.system.GetCPUUsage(),
+			"memoryUsage": h.system.GetMemoryUsage(),
+			"diskUsage":   h.system.GetDiskUsage(),
+		},
+	})
 }
 
 // extractBearer 从 Authorization 头提取 Bearer token

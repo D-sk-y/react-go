@@ -26,7 +26,7 @@ type Claims struct {
 
 // Service 负责签发/校验 access token（JWT）以及生成/哈希 refresh token
 type Service struct {
-	secret     []byte       // JWT HS256 签名密钥
+	secret     []byte        // JWT HS256 签名密钥
 	accessTTL  time.Duration // access token 有效期
 	refreshTTL time.Duration // refresh token 有效期
 }
